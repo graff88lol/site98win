@@ -1,0 +1,135 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      containers:
+      - name: ollama
+        image: ollama/ollama:latest
+        ports:
+        - containerPort: 11434
+        command:
+        - /bin/sh
+        - -c
+        - |
+          # Start ollama server in background
+          ollama serve &
+          
+          # Wait for server to be ready
+          sleep 5
+          
+          # Pull the model
+          echo "Pulling model: qwen3-vl:2b"
+          ollama pull qwen3-vl:2b 
+          
+          # Keep container running
+          wait
+        env:
+        - name: MODEL_NAME
+          value: "qwen3-vl:2b"
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1"
+          limits:
+            memory: "4Gi"
+            cpu: "2"
+        livenessProbe:
+          httpGet:
+            path: /api/tags
+            port: 11434
+          initialDelaySeconds: 60
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/tags
+            port: 11434
+          initialDelaySeconds: 30
+          periodSeconds: 5
+        volumeMounts:
+        - name: ollama-storage
+          mountPath: /root/.ollama
+      volumes:
+      - name: ollama-storage
+        persistentVolumeClaim:
+          claimName: ollama-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama-service
+  namespace: default
+spec:
+  selector:
+    app: ollama
+  ports:
+  - port: 11434
+    targetPort: 11434
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-pvc
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site98
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: site98
+  template:
+    metadata:
+      labels:
+        app: site98
+    spec:
+      containers:
+      - name: site98
+        image: site98:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5000
+        env:
+        - name: OLLAMA_URL
+          value: "http://ollama-service:11434"
+        - name: SECRET_KEY
+          value: "win98-chat-secret-key-2024"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: site98-service
+  namespace: default
+spec:
+  selector:
+    app: site98
+  ports:
+  - port: 80
+    targetPort: 5000
+  type: NodePort

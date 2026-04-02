@@ -1,0 +1,148 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+    <title>AI Chat</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=windows-1251">
+    <style>
+        body {
+            font-family: 'MS Sans Serif', Arial, sans-serif;
+            background: #c0c0c0;
+            margin: 20px;
+        }
+        .window {
+            border: 2px solid #ffffff #808080 #808080 #ffffff;
+            background: #c0c0c0;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+        .titlebar {
+            background: #000080;
+            color: white;
+            padding: 5px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .chat {
+            background: white;
+            border: 1px solid #808080;
+            height: 400px;
+            overflow: auto;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+        }
+        .user {
+            background: #e0e0e0;
+        }
+        .assistant {
+            background: #ffffe0;
+        }
+        textarea {
+            width: 100%;
+            font-family: monospace;
+            border: 1px solid #808080;
+        }
+        select, input {
+            font-family: 'MS Sans Serif', Arial, sans-serif;
+            border: 1px solid #808080;
+            background: white;
+        }
+        button {
+            background: #c0c0c0;
+            border: 2px solid #ffffff #808080 #808080 #ffffff;
+            padding: 5px 15px;
+            cursor: pointer;
+        }
+        button:active {
+            border: 2px solid #808080 #ffffff #ffffff #808080;
+        }
+        .status {
+            color: #666;
+            font-size: 11px;
+            margin-top: 10px;
+        }
+        hr {
+            border: 1px solid #808080;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="window">
+    <div class="titlebar">🤖 AI Chat Assistant for Windows 98</div>
+    
+    <div class="chat" id="chat">
+        {% if history %}
+            {% for msg in history %}
+                <div class="message {{ msg.role }}">
+                    <b>{{ msg.role }}:</b> {{ msg.content }}
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="message assistant">Assistant: Hello! Ask me anything.</div>
+        {% endif %}
+    </div>
+    
+    <form method="POST" action="/chat_form">
+        <textarea name="message" rows="3" style="width: 100%;" placeholder="Type your question..."></textarea>
+        <br><br>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <label>Model:</label>
+                <select name="model">
+                    {% for model in models %}
+                        <option value="{{ model }}" {% if selected_model == model %}selected{% endif %}>
+                            {{ model }}
+                        </option>
+                    {% endfor %}
+                </select>
+                
+                <label style="margin-left: 10px;">Temperature:</label>
+                <input type="range" name="temperature" min="0" max="1" step="0.1" value="0.7" style="width: 100px;">
+                <span id="temp_value">0.7</span>
+            </div>
+            
+            <div>
+                <button type="submit">Send</button>
+                <button type="button" onclick="clearChat()">Clear</button>
+            </div>
+        </div>
+    </form>
+    
+    <div class="status">
+        {% if last_response %}
+            <div style="margin-top: 10px;">
+                <b>Last response:</b> {{ last_response|truncate(100) }}
+            </div>
+        {% endif %}
+    </div>
+    <hr>
+    <div style="font-size: 10px; color: #666;">
+        Connected to: {{ models|join(', ') }}
+    </div>
+</div>
+
+<script>
+// Простой JS для отображения температуры
+var tempSlider = document.querySelector('input[name="temperature"]');
+var tempSpan = document.getElementById('temp_value');
+if (tempSlider) {
+    tempSlider.onchange = function() {
+        tempSpan.innerHTML = this.value;
+    }
+}
+
+function clearChat() {
+    if (confirm('Clear chat history?')) {
+        window.location.href = '/clear';
+    }
+}
+</script>
+</body>
+</html>

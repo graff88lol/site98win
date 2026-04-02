@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    networks:
+      - win95-network
+    deploy:
+      resources:
+        reservations:
+          memory: 4G
+        limits:
+          memory: 8G
+    # Uncomment to pull a model on startup
+    # command: ["ollama", "pull", "tinyllama"]
+
+  win95site:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: win95site
+    ports:
+      - "5000:5000"
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - FLASK_ENV=production
+    depends_on:
+      - ollama
+    networks:
+      - win95-network
+    restart: unless-stopped
+
+networks:
+  win95-network:
+    driver: bridge
+
+volumes:
+  ollama_data:
+    driver: local

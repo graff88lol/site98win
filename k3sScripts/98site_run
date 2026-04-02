@@ -1,0 +1,9 @@
+#!/usr/bin/env fish
+set script_dir (dirname (status filename))
+set dir "$script_dir/.."
+
+sudo k3s kubectl apply -f "$dir/k8s/deployment.yaml"
+sudo k3s kubectl get nodes
+sudo k3s kubectl get pods
+
+echo ":3"

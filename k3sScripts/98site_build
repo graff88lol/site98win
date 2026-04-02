@@ -1,0 +1,9 @@
+#!/usr/bin/env fish
+set script_dir (dirname (status filename))
+set dir "$script_dir/.."
+
+cd "$dir/web"
+docker build -t site98:latest .
+docker save site98:latest | sudo k3s ctr image import -
+
+echo ":3"

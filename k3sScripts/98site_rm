@@ -1,0 +1,7 @@
+#!/usr/bin/env fish
+set script_dir (dirname (status filename))
+set dir "$script_dir/.."
+
+sudo k3s kubectl delete -f "$dir/k3s/deployment.yaml"
+
+echo ":3"
